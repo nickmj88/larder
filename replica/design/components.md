@@ -21,14 +21,14 @@ Item row (grocery | checklist | bill | product)
   a11y      real <input type=checkbox> with label; row actions are buttons
 
 Store chip
-  variants  per store colour (store-1..3, editable), cheapest (filled), plain (outline), no price ("—")
+  variants  per store colour (store-1..3, editable), cheapest (filled), plain (outline), no price ("-")
   a11y      text label always present, colour is never the only signal ("Cheapest")
 
 Savings banner
   shown when split saves > $0.00; text + "See split" button
 
 Stepper
-  − qty +, min 1, buttons 36px, aria-live on the value
+  - qty +, min 1, buttons 36px, aria-live on the value
 
 Sheet (modal)
   <dialog> element, bottom sheet on mobile, centred ≤ 480px on desktop
