@@ -1,0 +1,11 @@
+{
+  "name": "Larder",
+  "short_name": "Larder",
+  "description": "Grocery list with store price comparison, meal plans, lists and bills.",
+  "start_url": "./#/shop",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbfaf7",
+  "theme_color": "#2d6a4f",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

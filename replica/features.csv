@@ -1,0 +1,35 @@
+feature,area,priority,original,clone,notes
+Grocery list: add items with quantity,grocery,must,yes,yes,
+Search products to add,grocery,must,yes,partial,searches your own price book
+Per-store price for each item,grocery,must,yes,partial,"prices you enter, kept in a price book"
+Per-store list total,grocery,must,yes,yes,
+Cheapest single store highlighted,grocery,must,yes,yes,
+Split by Store (cheapest store per item),grocery,must,yes,yes,paid in original; free here
+Per-store shopping lists to tick off,grocery,must,yes,yes,
+Tick off items while shopping,grocery,must,yes,yes,
+Sort list A-Z / Z-A,grocery,should,yes,yes,App Store release note
+Mark price as on special,grocery,should,yes,partial,you flag specials yourself
+Mix and Match savings indicator,grocery,should,yes,yes,
+Watch List with special badge,watch,should,yes,yes,unlimited; specials are ones you flag
+Fridge List,fridge,should,yes,yes,
+Meal plan: week grid,meals,must,yes,yes,unlimited here
+Save own recipes with ingredients,meals,must,partial,partial,your own recipes; no built-in library
+Add missing recipe ingredients to grocery list,meals,must,yes,yes,skips what is in the Fridge List
+Meal plan cost estimate from price book,meals,could,yes,yes,
+Meal plan within a budget,meals,could,yes,no,not built; cost estimate shown instead
+Bills with amount and due date,finance,must,yes,yes,
+Subscriptions running total,finance,must,yes,yes,
+Recurring bills and mark paid,finance,should,guess,yes,
+To-do lists,lists,must,yes,yes,unlimited here (3 free in original)
+Custom lists,lists,should,yes,yes,
+Notes,lists,should,yes,yes,
+Works offline and never loses data,platform,should,partial,yes,reviews report lost lists
+Export / import backup,platform,could,no,yes,clone extra
+Share or copy list as text,grocery,could,partial,yes,share sheet or clipboard
+Installable on phone home screen,platform,could,yes,yes,"PWA, Add to Home Screen"
+Live Coles/Woolworths/ALDI prices,grocery,skip,yes,no,no public API; scraping breaks their terms
+Send list to supermarket cart,grocery,skip,yes,no,partner integration
+WiseList+ subscription,billing,skip,yes,no,removed by design
+Bill comparison partners,finance,skip,yes,no,affiliate deals
+Their recipe library and AI plans,meals,skip,yes,no,content they own
+Apple Wallet passes,platform,skip,yes,no,native only
