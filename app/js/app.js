@@ -415,6 +415,11 @@ views.more = () => ({
         <button type="button" class="btn secondary" data-act="export">${icon('download')}Save backup</button>
         <label class="btn secondary">${icon('upload')}Load backup<input type="file" accept="application/json,.json" data-act="import" class="sr-only"></label>
       </div>
+    </div>
+    <h2 class="section-title">Store prices</h2>
+    <div class="card pad" style="display:grid;gap:var(--s3)">
+      <p class="small muted" style="margin:0">Run the price helper on your computer (see the README), then load the file it saves here. You check every match before anything changes.</p>
+      <label class="btn secondary">${icon('tag')}Load prices<input type="file" accept="application/json,.json" data-act="import-prices" class="sr-only"></label>
       <button type="button" class="btn danger" data-act="reset">Start empty (deletes everything)</button>
     </div>
     <p class="xs muted" style="margin:0">Larder · a personal grocery and life list. No accounts, no ads, nothing to pay.</p>`,
@@ -482,6 +487,7 @@ function openSheet(html, onSubmit) {
   if (first) first.focus();
 }
 sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+sheet.addEventListener('close', () => { sheet.innerHTML = ''; });
 
 const closeBtn = '<button type="button" class="btn icon sm" data-close aria-label="Close">' + icon('close') + '</button>';
 const head = (t) => `<div class="row"><h2 class="grow">${esc(t)}</h2>${closeBtn}</div>`;
@@ -603,6 +609,25 @@ function billSheet(id) {
   });
 }
 
+function priceReviewSheet({ rows, problems }) {
+  if (!rows.length) { toast(problems.length ? `No prices to load. ${problems[0]}` : 'No prices in that file match your products.'); return; }
+  openSheet(`${head('Check prices')}
+    <p class="small muted" style="margin:0">Untick anything that matched the wrong product. Unticked rows are left alone.</p>
+    <ul class="list card" style="max-height:55vh;overflow:auto">${rows.map((r, i) => `
+      <li class="item"><input type="checkbox" class="check" name="r${i}" id="r${i}" ${r.likely ? 'checked' : ''}>
+        <label for="r${i}" class="grow"><div class="title">${esc(r.product)} · ${esc(r.store)} ${r.special ? '<span class="badge special">Special</span>' : ''}</div>
+        <div class="meta">${r.likely ? '' : '<strong>Check:</strong> '}found “${esc(r.matched || 'unnamed')}”</div></label>
+        <span class="price small">${r.old !== null ? `<span class="muted">${S.money(r.old)} → </span>` : ''}${S.money(r.cents)}</span></li>`).join('')}
+    </ul>
+    ${problems.length ? `<details class="small"><summary>${problems.length} could not be looked up</summary><ul>${problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul></details>` : ''}
+    <div class="actions"><button class="btn primary" value="save">Save ticked prices</button></div>`,
+  (fd) => {
+    const picked = rows.filter((_, i) => fd.get('r' + i) === 'on');
+    S.applyFetchedPrices(state, picked);
+    toast(`Updated ${picked.length} price${picked.length === 1 ? '' : 's'}`);
+  });
+}
+
 // ---------- events ----------
 
 function addFromBar(text) {
@@ -689,6 +714,12 @@ document.addEventListener('change', (e) => {
   if (act === 'list-tick') commit((s) => S.toggleListItem(s, t.dataset.list, t.dataset.id));
   if (act === 'plan') commit((s) => S.setPlan(s, t.dataset.id, t.dataset.meal, t.value), { quiet: false });
   if (act === 'rename-store') commit((s) => S.renameStore(s, t.dataset.id, t.value));
+  if (act === 'import-prices' && t.files[0]) {
+    t.files[0].text().then((txt) => {
+      try { priceReviewSheet(S.parsePriceFile(state, txt)); } catch (ex) { toast(ex.message.includes('Larder') ? ex.message : 'Could not read that file.'); }
+      t.value = '';
+    });
+  }
   if (act === 'import' && t.files[0]) {
     t.files[0].text().then((txt) => {
       try {

@@ -176,3 +176,24 @@ test('seed data is consistent', () => {
   assert.ok(S.split(s).savings > 0);
   assert.equal(s.grocery.length, 5);
 });
+
+test('price file: maps by product and store name, flags unlikely matches, applies', () => {
+  const s = S.emptyState();
+  const milk = S.addProduct(s, { name: 'Full cream milk', unit: '2 L' });
+  S.setPrice(s, milk.id, 's1', 350);
+  const file = JSON.stringify({ kind: 'larder-prices', results: [
+    { productId: milk.id, product: 'Full cream milk', store: 'coles', matched: 'Coles Full Cream Milk 2L', cents: 330, special: true },
+    { productId: milk.id, product: 'Full cream milk', store: 'ALDI', matched: 'Lindt Chocolate', cents: 500 },
+    { productId: 'gone', product: 'Nope', store: 'ALDI', matched: 'x', cents: 100 },
+    { productId: milk.id, product: 'Full cream milk', store: 'IGA', matched: 'milk', cents: 100 },
+  ], problems: ['Woolworths: blocked'] });
+  const { rows, problems } = S.parsePriceFile(s, file);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].old, 350);
+  assert.equal(rows[0].likely, true);
+  assert.equal(rows[1].likely, false);
+  assert.deepEqual(problems, ['Woolworths: blocked']);
+  S.applyFetchedPrices(s, [rows[0]]);
+  assert.deepEqual([milk.prices.s1.cents, milk.prices.s1.special, milk.prices.s3], [330, true, undefined]);
+  assert.throws(() => S.parsePriceFile(s, '{"results":[]}'), /not a Larder price file/);
+});

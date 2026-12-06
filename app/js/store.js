@@ -569,3 +569,32 @@ export function clearSample(s) {
   Object.keys(s).forEach((k) => delete s[k]);
   Object.assign(s, fresh);
 }
+
+// ---------- fetched prices (from tools/fetch-prices.mjs) ----------
+
+export function parsePriceFile(s, text) {
+  const data = JSON.parse(text);
+  if (!data || data.kind !== 'larder-prices' || !Array.isArray(data.results)) {
+    throw new Error('That file is not a Larder price file.');
+  }
+  const words = (t) => new Set(norm(t).split(/[^a-z0-9]+/).filter((w) => w.length > 2));
+  const rows = [];
+  for (const r of data.results) {
+    const p = getProduct(s, r.productId) || findProductByName(s, r.product);
+    const st = s.stores.find((x) => norm(x.name) === norm(r.store));
+    if (!p || !st || !Number.isInteger(r.cents) || r.cents <= 0) continue;
+    const pw = words(p.name);
+    const overlap = [...words(r.matched)].filter((w) => pw.has(w)).length;
+    rows.push({
+      productId: p.id, product: p.name, storeId: st.id, store: st.name,
+      matched: String(r.matched || ''), cents: r.cents, special: !!r.special,
+      old: priceAt(p, st.id), likely: overlap > 0 || pw.size === 0,
+    });
+  }
+  return { rows, problems: Array.isArray(data.problems) ? data.problems : [], fetchedAt: data.fetchedAt || '' };
+}
+
+export function applyFetchedPrices(s, rows) {
+  for (const r of rows) setPrice(s, r.productId, r.storeId, r.cents, r.special);
+  return rows.length;
+}

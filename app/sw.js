@@ -1,5 +1,5 @@
 // Offline cache. Bump CACHE when any file changes so phones pick up the update.
-const CACHE = 'larder-v1';
+const CACHE = 'larder-v2';
 const FILES = ['./', './index.html', './css/app.css', './js/app.js', './js/store.js', './js/icons.js', './icon.svg', './manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

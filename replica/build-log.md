@@ -27,3 +27,13 @@ squashed in banners, chips too wide on a phone, 21 dropdowns on the meal plan.
 Checks: 16 unit tests (`npm test`), a Playwright click-through of every flow
 at 390px and 1440px with zero console errors (`tests/e2e.cjs`), contrast
 report 19 pairs, 0 AA failures.
+
+## 2026-12-06: price fetching
+
+Added `tools/fetch-prices.mjs` (personal use, run on your own computer) and
+More -> Load prices with a review sheet. Polite by design: visible browser,
+4 s between pages, only your products, no stealth, stops for a store that
+blocks it. Tested against local mock pages (plain HTML, shadow DOM, blocked).
+**Not tested against the real Coles, Woolworths or ALDI sites**: this
+environment cannot reach them. Expect to adjust `tools/stores.json` on the
+first run.

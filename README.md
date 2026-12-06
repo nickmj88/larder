@@ -1,21 +1,44 @@
 # Larder
 
-A personal rebuild of the WiseList idea, without the paywall: a grocery list
+A personal, non-commercial rebuild of the WiseList idea, without the paywall: a grocery list
 that compares stores, a meal planner, to-do lists and notes, and a bills
 tracker. Everything WiseList+ charges for is just on.
 
 Built with the Replica skills. The plan is in `replica/`: `recon.md`,
 `features.csv`, `architecture.md`, `design/`, `build-log.md`.
 
-## The one big difference
+## Prices
 
-WiseList pulls live Coles, Woolworths and ALDI prices. None of those
-supermarkets has a public price API, and scraping their sites breaks their
-terms, so Larder uses **your own price book**: tap an item and type the
-shelf price at each store (from the catalogue, the app, or a receipt). It
-remembers them, and the totals, cheapest store and split-by-store all work
-from those. A few minutes of entering your usual 20-30 items covers most
-weekly shops.
+Larder keeps a **price book**: the price of each product at each store.
+You can type prices in by hand (tap any item), or fetch them:
+
+### Fetching prices from the store websites
+
+`tools/fetch-prices.mjs` runs on your own computer. It opens each store's
+public search page in a visible browser, one page every 4 seconds, for the
+products in your price book only, and reads the first result's name and
+price. It does not disguise itself or get around blocks: if a store blocks
+it, it skips that store and says so.
+
+```bash
+npm install playwright && npx playwright install chromium   # once
+# In Larder: More -> Save backup, then:
+node tools/fetch-prices.mjs larder-backup-2026-12-06.json
+node tools/fetch-prices.mjs larder-backup.json --only "milk,bread"   # a few items
+```
+
+It saves `larder-prices-<date>.json`. In Larder, **More -> Load prices**
+shows every match with the old and new price. Matches whose name does not
+look like your product are unticked and marked "Check". Only ticked rows
+are saved.
+
+Tips:
+- Give products a clear name and size ("Full cream milk", "2 L"): that is
+  the search.
+- If a store changes its website and stops returning prices, fix its URL
+  in `tools/stores.json`.
+- Store websites have their own terms of use. Keep it to your own shopping
+  list, at this pace.
 
 ## Use it
 

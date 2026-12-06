@@ -1,0 +1,9 @@
+{
+  "_about": "Public search pages, as a shopper would open them. {q} is replaced with the search words. If a store changes its site, fix the URL here.",
+  "delayMs": 4000,
+  "stores": [
+    { "name": "Coles", "search": "https://www.coles.com.au/search/products?q={q}" },
+    { "name": "Woolworths", "search": "https://www.woolworths.com.au/shop/search/products?searchTerm={q}" },
+    { "name": "ALDI", "search": "https://www.aldi.com.au/results?q={q}" }
+  ]
+}
