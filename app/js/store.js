@@ -598,3 +598,31 @@ export function applyFetchedPrices(s, rows) {
   for (const r of rows) setPrice(s, r.productId, r.storeId, r.cents, r.special);
   return rows.length;
 }
+
+// ---------- weekly price feed (app/prices.json, written by tools/refresh.mjs) ----------
+
+// Applies the feed to the price book. A price you typed after the feed was
+// read is kept until a newer feed arrives. Returns null when already applied.
+export function applyFeed(s, feed) {
+  if (!feed || feed.kind !== 'larder-feed' || !Array.isArray(feed.products) || !feed.updatedAt) return null;
+  if (s.feedAt === feed.updatedAt) return null;
+  let updated = 0, added = 0;
+  for (const fp of feed.products) {
+    if (!fp || !String(fp.name || '').trim()) continue;
+    let p = findProductByName(s, fp.name);
+    if (!p) { p = addProduct(s, { name: fp.name, unit: fp.unit || '' }); added++; }
+    if (!p.unit && fp.unit) p.unit = fp.unit;
+    for (const [storeName, e] of Object.entries(fp.prices || {})) {
+      const st = s.stores.find((x) => norm(x.name) === norm(storeName));
+      if (!st || !e || !Number.isInteger(e.cents) || e.cents <= 0) continue;
+      const day = String(e.at || feed.updatedAt).slice(0, 10);
+      const cur = p.prices[st.id];
+      if (cur && cur.source !== 'feed' && cur.updatedAt > day) continue;
+      p.prices[st.id] = { cents: e.cents, special: !!e.special, updatedAt: day, source: 'feed', url: e.url || '' };
+      updated++;
+    }
+  }
+  s.feedAt = feed.updatedAt;
+  s.feedProblems = Array.isArray(feed.problems) ? feed.problems.length : 0;
+  return { updated, added };
+}

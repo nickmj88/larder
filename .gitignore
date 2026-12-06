@@ -1,1 +1,4 @@
 node_modules/
+tools/refresh.log
+larder-backup-*.json
+larder-prices-*.json

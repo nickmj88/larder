@@ -197,3 +197,29 @@ test('price file: maps by product and store name, flags unlikely matches, applie
   assert.deepEqual([milk.prices.s1.cents, milk.prices.s1.special, milk.prices.s3], [330, true, undefined]);
   assert.throws(() => S.parsePriceFile(s, '{"results":[]}'), /not a Larder price file/);
 });
+
+test('weekly feed: adds products, updates prices, keeps newer typed prices, applies once', () => {
+  const s = S.emptyState();
+  const milk = S.addProduct(s, { name: 'Full cream milk' });
+  S.setPrice(s, milk.id, 's2', 999);
+  milk.prices.s2.updatedAt = '2026-12-10'; // typed after the feed was read
+  S.setPrice(s, milk.id, 's1', 400);
+  milk.prices.s1.updatedAt = '2026-12-01';
+  const feed = { kind: 'larder-feed', updatedAt: '2026-12-09T00:10:00Z', problems: ['x'], products: [
+    { name: 'full cream milk', unit: '2 L', prices: { Coles: { cents: 330, special: true, at: '2026-12-09T00:10:00Z', url: 'u' }, Woolworths: { cents: 310, at: '2026-12-09T00:10:00Z' }, IGA: { cents: 1 } } },
+    { name: 'Bananas', unit: '1 kg', prices: { ALDI: { cents: 349, at: '2026-12-09T00:10:00Z' }, Coles: { cents: 0 } } },
+  ] };
+  const r = S.applyFeed(s, feed);
+  assert.deepEqual(r, { updated: 2, added: 1 });
+  assert.deepEqual([milk.prices.s1.cents, milk.prices.s1.special, milk.prices.s1.source], [330, true, 'feed']);
+  assert.equal(milk.prices.s2.cents, 999);
+  assert.equal(milk.unit, '2 L');
+  assert.equal(S.findProductByName(s, 'bananas').prices.s3.cents, 349);
+  assert.equal(s.feedProblems, 1);
+  assert.equal(S.applyFeed(s, feed), null);
+  // next week's feed overrides the old feed price
+  const next = { ...feed, updatedAt: '2026-12-16T00:10:00Z', products: [{ name: 'Full cream milk', prices: { Coles: { cents: 350, at: '2026-12-16T00:10:00Z' }, Woolworths: { cents: 320, at: '2026-12-16T00:10:00Z' } } }] };
+  S.applyFeed(s, next);
+  assert.deepEqual([milk.prices.s1.cents, milk.prices.s2.cents], [350, 320]);
+  assert.equal(S.applyFeed(s, { kind: 'nope' }), null);
+});

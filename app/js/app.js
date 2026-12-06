@@ -89,6 +89,7 @@ views.shop = () => {
       <p class="xs muted" style="margin:0">${t.comparableCount
         ? `Compared on the ${t.comparableCount} of ${t.itemCount} items priced at every store.`
         : 'Add a price at each store to compare. Totals above count whatever is priced.'}</p>
+      ${state.feedAt ? `<p class="xs muted" style="margin:0">Store prices from ${fmtDate(state.feedAt.slice(0, 10), { weekday: 'short', day: 'numeric', month: 'short' })}, refreshed weekly${state.feedProblems ? ` · ${state.feedProblems} couldn't be read (see tools/refresh.log)` : ''}.</p>` : ''}
     </section>` : '';
   const savings = sp.savings > 0 && sp.storesUsed > 1
     ? `<a class="banner" href="#/split" style="text-decoration:none">${icon('split')}<span class="grow">Split this shop across stores and save ${S.money(sp.savings)}</span>${icon('right')}</a>`
@@ -511,12 +512,12 @@ function productSheet(productId, itemId) {
       ${state.stores.map((st) => {
         const e = p.prices[st.id];
         return `<div class="row">
-          <label class="row grow" for="pr-${st.id}">${mark(st)}${esc(st.name)}</label>
+          <label class="row grow" for="pr-${st.id}">${mark(st)}${esc(st.name)}${e && e.source === 'feed' ? ' <span class="xs muted" title="From the weekly refresh">↻</span>' : ''}</label>
           <input id="pr-${st.id}" class="input" style="width:110px" name="price-${st.id}" inputmode="decimal" placeholder="$0.00" value="${e ? (e.cents / 100).toFixed(2) : ''}" aria-label="Price at ${esc(st.name)}">
           <label class="row small"><input type="checkbox" class="check" name="special-${st.id}" ${e && e.special ? 'checked' : ''}>Special</label>
         </div>`;
       }).join('')}
-      <p class="xs muted" style="margin:0">Leave a store blank if you don't know or it doesn't sell it.</p>
+      <p class="xs muted" style="margin:0">Leave a store blank if you don't know or it doesn't sell it.${Object.values(p.prices).some((x) => x.source === 'feed') ? ' ↻ prices update every Wednesday; a price you type stays until the next update.' : ''}</p>
     </fieldset>
     <label class="row"><input type="checkbox" class="check" name="watch" ${watched ? 'checked' : ''}>Keep an eye on this (watch list)</label>
     <div class="actions">
@@ -538,7 +539,12 @@ function productSheet(productId, itemId) {
     if (!newName) throw new Error('Give it a name.');
     if (clash && clash.id !== p.id) throw new Error(`You already have “${clash.name}”.`);
     S.updateProduct(state, p.id, { name: newName, unit: String(fd.get('unit')).trim() });
-    for (const st of state.stores) S.setPrice(state, p.id, st.id, prices[st.id], fd.get('special-' + st.id) === 'on');
+    for (const st of state.stores) {
+      const cur = p.prices[st.id];
+      const special = fd.get('special-' + st.id) === 'on';
+      if (cur && prices[st.id] === cur.cents && special === cur.special) continue;
+      S.setPrice(state, p.id, st.id, prices[st.id], special);
+    }
     if (item) S.setQty(state, item.id, Number(fd.get('qty')));
     if ((fd.get('watch') === 'on') !== watched) S.toggleWatch(state, p.id);
     if (action === 'add') { S.addToGrocery(state, p.id); toast(`Added ${p.name}`); }
@@ -825,9 +831,27 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+// Weekly prices published next to the app by tools/refresh.mjs.
+async function checkFeed() {
+  try {
+    const res = await fetch('prices.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    const feed = await res.json();
+    let r = null;
+    commit((st) => { r = S.applyFeed(st, feed); }, { quiet: true });
+    if (r) {
+      S.save(localStorage, state);
+      if (!sheet.open) render();
+      if (r.updated) toast(`Prices updated (${r.updated})`);
+    }
+  } catch { /* offline or no feed yet */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkFeed(); });
+
 if (loaded.recovered) toast('Your saved data could not be read. A copy was kept; starting fresh.');
 lastRoute = route().name + '/' + (route().id || '');
 render();
+checkFeed();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});

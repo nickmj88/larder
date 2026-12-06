@@ -9,36 +9,70 @@ Built with the Replica skills. The plan is in `replica/`: `recon.md`,
 
 ## Prices
 
-Larder keeps a **price book**: the price of each product at each store.
-You can type prices in by hand (tap any item), or fetch them:
+Larder keeps a **price book**: the price of each product at each store. You
+can type prices in (tap any item), or let your PC refresh them every
+Wednesday, when the supermarkets change their specials. That is also how
+WiseList collects its prices: a weekly snapshot of the stores' published
+online prices.
 
-### Fetching prices from the store websites
+### Weekly price refresh (Windows)
 
-`tools/fetch-prices.mjs` runs on your own computer. It opens each store's
-public search page in a visible browser, one page every 4 seconds, for the
-products in your price book only, and reads the first result's name and
-price. It does not disguise itself or get around blocks: if a store blocks
-it, it skips that store and says so.
+How it works: you link each product to its page at each store once. Every
+Wednesday your PC opens those pages in a browser window, one every 4
+seconds, reads the price (from the page's search-engine data, or the price
+on screen), and pushes `app/prices.json` to this repo. Larder on your phone
+picks the new prices up next time it opens, and shows how fresh they are.
 
-```bash
-npm install playwright && npx playwright install chromium   # once
-# In Larder: More -> Save backup, then:
-node tools/fetch-prices.mjs larder-backup-2026-12-06.json
-node tools/fetch-prices.mjs larder-backup.json --only "milk,bread"   # a few items
-```
+It does not disguise itself or get around blocks. If a store blocks it, that
+store keeps last week's prices and the log says so.
 
-It saves `larder-prices-<date>.json`. In Larder, **More -> Load prices**
-shows every match with the old and new price. Matches whose name does not
-look like your product are unticked and marked "Check". Only ticked rows
-are saved.
+**One-time setup** (PowerShell, in a folder of your choice):
 
-Tips:
-- Give products a clear name and size ("Full cream milk", "2 L"): that is
-  the search.
-- If a store changes its website and stops returning prices, fix its URL
-  in `tools/stores.json`.
-- Store websites have their own terms of use. Keep it to your own shopping
-  list, at this pace.
+1. Install [Node.js LTS](https://nodejs.org) and [Git for Windows](https://git-scm.com).
+2. Get the code and the browser:
+   ```powershell
+   git clone https://github.com/nickmj88/larder.git
+   cd larder
+   npm install
+   npx playwright install chromium
+   ```
+   The first `git push` asks you to sign in to GitHub in a browser; Git
+   remembers it after that.
+3. Link your products. In Larder on your phone: **More -> Save backup**, copy
+   the file to the `larder` folder, then:
+   ```powershell
+   node tools\link.mjs --from larder-backup-2026-12-09.json
+   ```
+   For each product and store it shows the top results. Type the number of
+   the right one, `s` to skip, or paste the product's page address. One at
+   a time works too: `node tools\link.mjs "Full cream milk" "2 L"`.
+4. Try a refresh now: `node tools\refresh.mjs`
+5. Schedule it for every Wednesday at 10am (or pick a time with `-Time "18:30"`):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File tools\install-weekly.ps1
+   ```
+   If the PC is off or asleep then, it runs as soon as it can afterwards.
+   Remove it with `-Remove`.
+
+**Day to day:**
+- New product you buy often? `node tools\link.mjs "Greek yoghurt" "1 kg"`.
+- `node tools\link.mjs --list` shows what is linked; `--remove "name"` unlinks.
+- Results of each run are in `tools\refresh.log`. The app also shows how
+  many prices could not be read.
+- If a store moves a product to a new page, the refresh notices the name
+  no longer matches, keeps the old price, and asks you to re-link it.
+- Prices on the stores' websites are their default (usually metro) prices,
+  and can differ a little from your local store.
+- A price you type in the app wins until the next Wednesday refresh.
+- `app/prices.json` is public, like the rest of this repo: product names and
+  store prices only. Your lists, bills and notes stay on your phone.
+- Store websites have their own terms of use. This is built for one
+  person's shopping list at a slow pace; keep it that way.
+
+### One-off lookups by search
+
+For products you have not linked: `node tools\fetch-prices.mjs larder-backup.json`,
+then **More -> Load prices** in the app to check each match before saving.
 
 ## Use it
 
