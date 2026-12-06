@@ -42,15 +42,16 @@ Tips:
 
 ## Use it
 
-Open it on your phone:
+**Live at https://nickmj88.github.io/larder/**. Open it on your phone and
+choose **Add to Home Screen**. It works offline after the first visit.
+
+Every push to `main` runs the tests and redeploys (`.github/workflows/pages.yml`).
+
+To run it locally instead:
 
 ```bash
 npm start            # serves app/ at http://localhost:8080
 ```
-
-Or put the `app/` folder on any free static host (GitHub Pages, Netlify,
-Cloudflare Pages), open it on your phone, and choose **Add to Home Screen**.
-It works offline after the first visit.
 
 Your data stays on that device, in the browser. Use **More → Save backup**
 now and then; **Load backup** restores it on a new phone.
